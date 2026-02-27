@@ -2,19 +2,16 @@
 declare(strict_types=1);
 namespace Wwwision\ImportService\DataTarget\ContentRepository;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Neos\ContentRepository\Domain\Model\NodeData;
-use Neos\ContentRepository\Domain\Service\ContextFactoryInterface;
-use Neos\ContentRepository\Domain\Service\NodeTypeManager;
+use Neos\ContentRepository\Core\NodeType\NodeTypeManager;
+use Neos\ContentRepositoryRegistry\ContentRepositoryRegistry;
 use Neos\Flow\Annotations as Flow;
 use Neos\Fusion\Core\Cache\ContentCache;
 use Wwwision\ImportService\DataTarget\DataTargetFactoryInterface;
-use Wwwision\ImportService\DataTarget\Dbal\DbalTarget;
 use Wwwision\ImportService\Mapper;
 use Wwwision\ImportService\OptionsSchema;
 
 /**
- * Factory for the {@see DbalTarget}
+ * Factory for the {@see ContentRepositoryTarget}
  *
  * Note: This Data Target requires the Neos.ContentRepository package to be installed
  */
@@ -25,8 +22,7 @@ final class ContentRepositoryTargetFactory implements DataTargetFactoryInterface
     public function __construct(
         private readonly NodeTypeManager $nodeTypeManager,
         private readonly ContentCache $contentCache,
-        private readonly EntityManagerInterface $doctrineEntityManager,
-        private readonly ContextFactoryInterface $contextFactory,
+        private readonly ContentRepositoryRegistry $contentRepositoryRegistry,
     ) {
     }
 
@@ -47,14 +43,13 @@ final class ContentRepositoryTargetFactory implements DataTargetFactoryInterface
             mapper: $mapper,
             nodeTypeManager: $this->nodeTypeManager,
             contentCache: $this->contentCache,
-            doctrineEntityManager: $this->doctrineEntityManager,
-            contextFactory: $this->contextFactory,
+            contentRepositoryRegistry: $this->contentRepositoryRegistry,
             nodeTypeName: $options['nodeType'],
             rootNodePath: isset($options['rootNodePath']) ? rtrim($options['rootNodePath'], '\/') : null,
             parentNodeResolver: $parentNodeResolver,
             rootNodeTypeName: $options['rootNodeType'] ?? null,
             idPrefix: $options['idPrefix'] ?? null,
-            softDelete:$options['softDelete'] ?? false,
+            softDelete: $options['softDelete'] ?? false,
             nodeVariantsResolver: $nodeVariantsResolver,
         );
     }
@@ -66,7 +61,6 @@ final class ContentRepositoryTargetFactory implements DataTargetFactoryInterface
             ->has('rootNodePath', 'string')
             ->has('parentNodeResolver', 'callable')
             ->has('nodeVariantsResolver', 'callable')
-            ->has('rootNodePath', 'string')
             ->has('rootNodeType', 'string')
             ->has('idPrefix', 'string')
             ->has('softDelete', 'boolean');
@@ -74,8 +68,8 @@ final class ContentRepositoryTargetFactory implements DataTargetFactoryInterface
 
     private function requireContentRepositoryPackage(): void
     {
-        if (!class_exists(NodeData::class)) {
-            throw new \RuntimeException('This data target requires the Neos.ContentRepository package to be installed!', 1558011349);
+        if (!class_exists(ContentRepositoryRegistry::class)) {
+            throw new \RuntimeException('This data target requires the Neos.ContentRepositoryRegistry package to be installed!', 1558011349);
         }
     }
 }
